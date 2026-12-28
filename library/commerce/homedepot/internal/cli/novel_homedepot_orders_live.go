@@ -39,13 +39,25 @@ type observedOrderDetail struct {
 	TaxTotalAmount    float64         `json:"taxTotalAmount"`
 	GrandTotalAmount  float64         `json:"grandTotalAmount"`
 	FulfillmentGroups []struct {
-		LineItems []struct {
-			Description       string  `json:"description"`
-			CurrentQuantity   float64 `json:"currentQuantity"`
-			CancelledQuantity float64 `json:"cancelledQuantity"`
-			TotalPrice        float64 `json:"totalPrice"`
-		} `json:"lineItems"`
+		LineItems []observedLineItem `json:"lineItems"`
 	} `json:"fulfillmentGroups"`
+}
+
+type observedLineItem struct {
+	Description       string   `json:"description"`
+	CurrentQuantity   *float64 `json:"currentQuantity"`
+	OriginalQuantity  float64  `json:"orginalOrderedQuantity"` // Home Depot's spelling
+	CancelledQuantity float64  `json:"cancelledQuantity"`
+	TotalPrice        float64  `json:"totalPrice"`
+}
+
+// quantity is currentQuantity, which already excludes cancelled units. In-store
+// receipts omit it, so fall back to the original quantity.
+func (i observedLineItem) quantity() float64 {
+	if i.CurrentQuantity != nil {
+		return *i.CurrentQuantity
+	}
+	return i.OriginalQuantity - i.CancelledQuantity
 }
 
 func (o observedOrderSummary) numbers() []string {
